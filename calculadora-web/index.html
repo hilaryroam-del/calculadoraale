@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora Hello Kitty</title>
+
+<!-- ESTILOS -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@500&display=swap');
+
+:root {
+  --pink-light: #ffe4ef;
+  --pink-medium: #ff9acb;
+  --pink-dark: #ff66a3;
+  --white: #fff;
+  --gray: #fef6f9;
+  --text-dark: #7b2d4b;
+}
+
+body {
+  background: var(--pink-light);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  margin: 0;
+  font-family: "Quicksand", sans-serif;
+}
+
+/* Encabezado Hello Kitty */
+.kitty {
+  text-align: center;
+  padding: 10px;
+  background: var(--pink-dark);
+  color: white;
+  font-size: 1.3rem;
+  font-weight: bold;
+  letter-spacing: 1px;
+  width: 320px;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
+
+/* Caja principal */
+.calc {
+  width: 320px;
+  border-radius: 0 0 25px 25px;
+  box-shadow: 0 6px 18px rgba(255, 105, 180, 0.3);
+  background: var(--white);
+  overflow: hidden;
+  border: 4px solid var(--pink-medium);
+}
+
+/* Pantalla */
+.display {
+  padding: 20px;
+  font-size: 1.7rem;
+  text-align: right;
+  background: var(--pink-medium);
+  color: var(--white);
+  border-bottom: 3px solid var(--pink-dark);
+}
+
+/* Teclado */
+.keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  padding: 15px;
+  background: var(--gray);
+}
+
+button {
+  font-size: 1.1rem;
+  padding: 14px;
+  border: none;
+  border-radius: 15px;
+  background: var(--white);
+  color: var(--text-dark);
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  transition: all 0.15s ease-in-out;
+}
+
+button:hover {
+  background: var(--pink-light);
+  transform: scale(1.05);
+}
+
+button.op {
+  background: var(--pink-light);
+  color: var(--text-dark);
+}
+
+button.equal {
+  background: var(--pink-dark);
+  color: white;
+  grid-column: span 2;
+}
+
+button.clear {
+  background: var(--pink-medium);
+  color: white;
+}
+</style>
+</head>
+
+<body>
+  <div class="kitty">🎀 Hello Kitty Calculator 🎀</div>
+
+  <div class="calc">
+    <div id="display" class="display">0</div>
+
+    <div class="keys">
+      <button class="clear" data-action="clear">C</button>
+      <button data-action="back">←</button>
+      <button data-action="percent">%</button>
+      <button class="op" data-action="/">÷</button>
+
+      <button data-num="7">7</button>
+      <button data-num="8">8</button>
+      <button data-num="9">9</button>
+      <button class="op" data-action="*">×</button>
+
+      <button data-num="4">4</button>
+      <button data-num="5">5</button>
+      <button data-num="6">6</button>
+      <button class="op" data-action="-">−</button>
+
+      <button data-num="1">1</button>
+      <button data-num="2">2</button>
+      <button data-num="3">3</button>
+      <button class="op" data-action="+">+</button>
+
+      <button data-num="0" style="grid-column: span 2;">0</button>
+      <button data-action=".">.</button>
+      <button class="equal" data-action="=">=</button>
+    </div>
+  </div>
+
+<!-- SCRIPT DE FUNCIONALIDAD -->
+<script>
+(function(){
+  const display = document.getElementById('display');
+  let expr = ''; 
+  let lastIsResult = false;
+
+  function update(){
+    display.textContent = expr || '0';
+  }
+
+  function pushToken(t){
+    if (lastIsResult && /[0-9.]/.test(t)) {
+      expr = t;
+      lastIsResult = false;
+    } else {
+      expr += t;
+      lastIsResult = false;
+    }
+    update();
+  }
+
+  function calculate(){
+    try {
+      if (!expr) return;
+      const safe = expr
+        .replace(/×/g,'*')
+        .replace(/÷/g,'/')
+        .replace(/−/g,'-')
+        .replace(/%/g,'/100');
+      const result = Function('"use strict"; return (' + safe + ')')();
+      expr = String(result);
+      lastIsResult = true;
+      update();
+    } catch(e) {
+      display.textContent = 'Error';
+    }
+  }
+
+  document.querySelector('.keys').addEventListener('click', e=>{
+    const btn = e.target.closest('button');
+    if(!btn) return;
+    if (btn.dataset.num) return pushToken(btn.dataset.num);
+    const a = btn.dataset.action;
+    if (!a) return;
+    if (a==='clear') { expr=''; update(); return; }
+    if (a==='back') { expr = expr.slice(0,-1); update(); return; }
+    if (a==='.') { pushToken('.'); return; }
+    if (a==='=') { calculate(); return; }
+    if (a==='percent') { pushToken('%'); return; }
+    pushToken(a);
+  });
+
+  window.addEventListener('keydown', e=>{
+    if ((e.key>='0'&&e.key<='9')||e.key==='.'){ pushToken(e.key); return; }
+    if (['+','-','*','/','%','(',')'].includes(e.key)){ pushToken(e.key); return; }
+    if (e.key==='Enter'){ e.preventDefault(); calculate(); }
+    if (e.key==='Backspace'){ expr = expr.slice(0,-1); update(); }
+    if (e.key==='Escape'){ expr=''; update(); }
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>
